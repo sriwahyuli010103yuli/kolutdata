@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Application;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -77,18 +78,39 @@ class RumahBesarBpsPortalTest extends TestCase
         $responseMitra->assertSee('SOBAT BPS');
     }
 
-    public function test_admin_applications_page_is_accessible(): void
+    public function test_guest_is_redirected_to_login_when_accessing_admin_applications(): void
     {
         $response = $this->get('/admin/applications');
 
-        $response->assertStatus(200);
-        $response->assertSee('Manajemen Aplikasi');
-        $response->assertSee('SAMATURU');
+        $response->assertRedirect('/login');
     }
 
-    public function test_admin_can_create_a_new_application(): void
+    public function test_super_admin_can_login_with_valid_credentials(): void
     {
-        $response = $this->post('/admin/applications', [
+        $response = $this->get('/login');
+        $response->assertStatus(200);
+        $response->assertSee('Login Super Admin');
+
+        $loginResponse = $this->post('/login', [
+            'login' => 'admin@bpskolut.go.id',
+            'password' => 'adminbps7408',
+        ]);
+
+        $loginResponse->assertRedirect('/admin/applications');
+        $this->assertAuthenticated();
+    }
+
+    public function test_super_admin_can_access_admin_panel_and_create_application(): void
+    {
+        $user = User::first();
+        $this->assertNotNull($user);
+
+        $response = $this->actingAs($user)->get('/admin/applications');
+        $response->assertStatus(200);
+        $response->assertSee('Manajemen Aplikasi & Inovasi BPS', false);
+        $response->assertSee('SAMATURU');
+
+        $createResponse = $this->actingAs($user)->post('/admin/applications', [
             'name' => 'Sobat BPS',
             'full_name' => 'Sistem Rekrutmen dan Manajemen Mitra Statistik BPS',
             'pj' => 'Tim Mitra',
@@ -99,12 +121,21 @@ class RumahBesarBpsPortalTest extends TestCase
             'status' => 'active',
         ]);
 
-        $response->assertRedirect('/admin/applications');
+        $createResponse->assertRedirect('/admin/applications');
         $this->assertDatabaseHas('applications', [
             'name' => 'Sobat BPS',
             'type' => 'external',
             'sub_group' => 'mitra',
         ]);
+    }
+
+    public function test_super_admin_can_logout(): void
+    {
+        $user = User::first();
+        $response = $this->actingAs($user)->post('/logout');
+
+        $response->assertRedirect('/');
+        $this->assertGuest();
     }
 
     public function test_portal_track_click_increments_counter_and_redirects(): void
