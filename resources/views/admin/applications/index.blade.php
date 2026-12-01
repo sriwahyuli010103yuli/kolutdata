@@ -6,16 +6,16 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 py-6">
 
     <!-- Header Admin -->
-    <div class="text-center pb-6 border-b border-slate-200 space-y-3">
-        <div>
+    <div class="relative pb-6 border-b border-slate-200 flex flex-col items-center gap-4 md:block">
+        <div class="text-center md:px-52">
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Manajemen Aplikasi & Inovasi BPS</h1>
             <p class="text-xs text-slate-500 mt-1 max-w-xl mx-auto">Kelola katalog aplikasi yang tampil di dashboard Rumah Inovasi BPS Kabupaten Kolaka Utara.</p>
         </div>
 
-        <div class="flex items-center justify-center pt-1">
+        <div class="md:absolute md:right-0 md:top-0">
             <button type="button" 
                     onclick="openCreateModal()" 
-                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition hover:shadow-md active:scale-95">
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition hover:shadow-md active:scale-95">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
