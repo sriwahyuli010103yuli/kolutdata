@@ -2,9 +2,15 @@
 
 <div class="w-full h-36 flex items-center justify-center p-2 select-none">
 @php
-    $imagePath = 'images/apps/' . $app->slug . '.png';
-    $hasCustomImage = file_exists(public_path($imagePath)) || (!empty($app->icon_image) && file_exists(public_path($app->icon_image)));
-    $finalImagePath = file_exists(public_path($imagePath)) ? $imagePath : $app->icon_image;
+    $uploadedPath = (!empty($app->icon_image) && file_exists(public_path(ltrim($app->icon_image, '/')))) 
+        ? ltrim($app->icon_image, '/') 
+        : null;
+
+    $defaultSlugPath = 'images/apps/' . $app->slug . '.png';
+    $slugPath = file_exists(public_path($defaultSlugPath)) ? $defaultSlugPath : null;
+
+    $finalImagePath = $uploadedPath ?? $slugPath;
+    $hasCustomImage = !empty($finalImagePath);
 @endphp
 
 @if($hasCustomImage)

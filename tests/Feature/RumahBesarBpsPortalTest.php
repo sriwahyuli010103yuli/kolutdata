@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Application;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class RumahBesarBpsPortalTest extends TestCase
@@ -127,6 +129,75 @@ class RumahBesarBpsPortalTest extends TestCase
             'type' => 'external',
             'sub_group' => 'mitra',
         ]);
+    }
+
+    public function test_super_admin_can_create_application_with_logo_upload(): void
+    {
+        $user = User::first();
+        $this->assertNotNull($user);
+
+        $fakeLogo = UploadedFile::fake()->image('test_logo.png', 100, 100);
+
+        $response = $this->actingAs($user)->post('/admin/applications', [
+            'name' => 'Web Baru Kolut',
+            'full_name' => 'Website Baru Statistik Kolaka Utara',
+            'pj' => 'Tim TI',
+            'type' => 'internal',
+            'link' => 'https://example.com',
+            'badge_color' => '#10b981',
+            'status' => 'active',
+            'logo' => $fakeLogo,
+        ]);
+
+        $response->assertRedirect('/admin/applications');
+
+        $app = Application::where('name', 'Web Baru Kolut')->first();
+        $this->assertNotNull($app);
+        $this->assertNotNull($app->icon_image);
+        $this->assertStringStartsWith('images/apps/uploads/', $app->icon_image);
+        $this->assertTrue(File::exists(public_path($app->icon_image)));
+
+        // Clean up test file from disk
+        if ($app->icon_image && File::exists(public_path($app->icon_image))) {
+            File::delete(public_path($app->icon_image));
+        }
+    }
+
+    public function test_super_admin_can_update_application_and_remove_logo(): void
+    {
+        $user = User::first();
+        $this->assertNotNull($user);
+
+        $fakeLogo = UploadedFile::fake()->image('temporary_logo.png', 100, 100);
+
+        $this->actingAs($user)->post('/admin/applications', [
+            'name' => 'App With Logo',
+            'full_name' => 'App With Logo Example',
+            'type' => 'internal',
+            'badge_color' => '#6366f1',
+            'status' => 'active',
+            'logo' => $fakeLogo,
+        ]);
+
+        $app = Application::where('name', 'App With Logo')->first();
+        $this->assertNotNull($app);
+        $this->assertNotNull($app->icon_image);
+        $uploadedFilePath = public_path($app->icon_image);
+        $this->assertTrue(File::exists($uploadedFilePath));
+
+        // Update and remove logo
+        $updateResponse = $this->actingAs($user)->put("/admin/applications/{$app->id}", [
+            'name' => 'App With Logo',
+            'full_name' => 'App With Logo Example Updated',
+            'type' => 'internal',
+            'badge_color' => '#6366f1',
+            'status' => 'active',
+            'remove_logo' => '1',
+        ]);
+
+        $updateResponse->assertRedirect('/admin/applications');
+        $this->assertNull($app->fresh()->icon_image);
+        $this->assertFalse(File::exists($uploadedFilePath));
     }
 
     public function test_super_admin_can_logout(): void

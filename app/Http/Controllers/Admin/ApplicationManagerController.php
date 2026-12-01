@@ -7,6 +7,7 @@ use App\Models\AppCategory;
 use App\Models\Application;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -45,10 +46,25 @@ class ApplicationManagerController extends Controller
             'badge_color' => 'required|string|max:50',
             'status' => 'required|in:active,template_development,maintenance',
             'order' => 'nullable|integer',
+            'logo' => 'nullable|image|mimes:png,jpg,jpeg,svg,webp|max:2048',
         ]);
 
         $validated['slug'] = Str::slug($validated['name']).'-'.Str::random(4);
         $validated['order'] = $validated['order'] ?? (Application::max('order') + 1);
+
+        if ($request->hasFile('logo')) {
+            $uploadsDir = public_path('images/apps/uploads');
+            File::ensureDirectoryExists($uploadsDir);
+
+            $file = $request->file('logo');
+            $extension = $file->getClientOriginalExtension() ?: 'png';
+            $filename = Str::slug($validated['name']).'-'.time().'-'.Str::random(4).'.'.$extension;
+            $file->move($uploadsDir, $filename);
+
+            $validated['icon_image'] = 'images/apps/uploads/'.$filename;
+        }
+
+        unset($validated['logo']);
 
         Application::create($validated);
 
@@ -75,9 +91,36 @@ class ApplicationManagerController extends Controller
             'status' => 'required|in:active,template_development,maintenance',
             'is_active' => 'nullable|boolean',
             'order' => 'nullable|integer',
+            'logo' => 'nullable|image|mimes:png,jpg,jpeg,svg,webp|max:2048',
+            'remove_logo' => 'nullable|boolean',
         ]);
 
         $validated['is_active'] = $request->boolean('is_active');
+
+        if ($request->boolean('remove_logo')) {
+            if ($application->icon_image && str_starts_with($application->icon_image, 'images/apps/uploads/')) {
+                File::delete(public_path($application->icon_image));
+            }
+            $validated['icon_image'] = null;
+        }
+
+        if ($request->hasFile('logo')) {
+            $uploadsDir = public_path('images/apps/uploads');
+            File::ensureDirectoryExists($uploadsDir);
+
+            if ($application->icon_image && str_starts_with($application->icon_image, 'images/apps/uploads/')) {
+                File::delete(public_path($application->icon_image));
+            }
+
+            $file = $request->file('logo');
+            $extension = $file->getClientOriginalExtension() ?: 'png';
+            $filename = Str::slug($validated['name']).'-'.time().'-'.Str::random(4).'.'.$extension;
+            $file->move($uploadsDir, $filename);
+
+            $validated['icon_image'] = 'images/apps/uploads/'.$filename;
+        }
+
+        unset($validated['logo'], $validated['remove_logo']);
 
         $application->update($validated);
 
@@ -99,6 +142,10 @@ class ApplicationManagerController extends Controller
      */
     public function destroy(Application $application): RedirectResponse
     {
+        if ($application->icon_image && str_starts_with($application->icon_image, 'images/apps/uploads/')) {
+            File::delete(public_path($application->icon_image));
+        }
+
         $application->delete();
 
         return redirect()->route('admin.applications.index')->with('success', 'Aplikasi telah dihapus dari sistem.');
