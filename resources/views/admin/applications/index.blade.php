@@ -5,43 +5,22 @@
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 py-6">
 
-    <!-- Header Breadcrumb & Actions -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200">
+    <!-- Header Admin -->
+    <div class="text-center pb-6 border-b border-slate-200 space-y-3">
         <div>
-            <div class="flex items-center gap-2 text-xs text-slate-500 mb-1">
-                <a href="{{ route('portal.index') }}" class="hover:text-blue-600 transition">← Kembali ke Portal Utama</a>
-                <span>/</span>
-                <span class="text-slate-700 font-semibold">Panel Administrator</span>
-            </div>
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Manajemen Aplikasi & Inovasi BPS</h1>
-            <p class="text-xs text-slate-500">Kelola katalog aplikasi yang tampil di dashboard Rumah Inovasi BPS Kabupaten Kolaka Utara.</p>
+            <p class="text-xs text-slate-500 mt-1 max-w-xl mx-auto">Kelola katalog aplikasi yang tampil di dashboard Rumah Inovasi BPS Kabupaten Kolaka Utara.</p>
         </div>
 
-        <div class="flex items-center gap-2.5">
-            <div class="hidden sm:flex items-center gap-2 px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-700 font-medium">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>{{ auth()->user()->name ?? 'Super Admin' }}</span>
-            </div>
-
+        <div class="flex items-center justify-center pt-1">
             <button type="button" 
                     onclick="openCreateModal()" 
-                    class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition">
+                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition hover:shadow-md active:scale-95">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
                 <span>Tambah Aplikasi Baru</span>
             </button>
-
-            <form action="{{ route('logout') }}" method="POST" class="inline">
-                @csrf
-                <button type="submit" 
-                        class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors border border-rose-200 shadow-xs">
-                    <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013 3v1"/>
-                    </svg>
-                    <span>Keluar</span>
-                </button>
-            </form>
         </div>
     </div>
 
@@ -274,8 +253,58 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block font-semibold mb-1 text-slate-800">Warna Badge (Hex) *</label>
-                        <input type="text" name="badge_color" id="inputColor" value="#0284c7" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block font-semibold text-slate-800">Pilihan Warna Badge *</label>
+                            <span id="badgeColorPreview" 
+                                  class="inline-block px-2 py-0.5 rounded-full text-white font-bold text-[9px] shadow-2xs transition-colors duration-150"
+                                  style="background-color: #0284c7;">
+                                Pratinjau
+                            </span>
+                        </div>
+
+                        <!-- Nilai hex warna yang dikirim ke backend -->
+                        <input type="hidden" name="badge_color" id="inputColor" value="#0284c7" required>
+
+                        <!-- Pilihan Palet Warna Siap Pakai & Pemilih Visual -->
+                        <div class="flex items-center gap-1.5 p-2 bg-slate-50 border border-slate-200 rounded-xl">
+                            <div class="flex items-center gap-1.5 flex-wrap flex-1">
+                                @php
+                                    $presetColors = [
+                                        ['name' => 'Biru BPS', 'hex' => '#0284c7'],
+                                        ['name' => 'Biru Navy', 'hex' => '#1e40af'],
+                                        ['name' => 'Toska', 'hex' => '#0d9488'],
+                                        ['name' => 'Hijau', 'hex' => '#16a34a'],
+                                        ['name' => 'Oranye', 'hex' => '#ea580c'],
+                                        ['name' => 'Merah', 'hex' => '#dc2626'],
+                                        ['name' => 'Ungu', 'hex' => '#9333ea'],
+                                        ['name' => 'Amber', 'hex' => '#d97706'],
+                                        ['name' => 'Slate', 'hex' => '#475569'],
+                                    ];
+                                @endphp
+                                @foreach($presetColors as $c)
+                                    <button type="button" 
+                                            class="color-swatch-btn w-6 h-6 rounded-full transition-all hover:scale-115 active:scale-95 focus:outline-none cursor-pointer shadow-2xs border border-white/60"
+                                            style="background-color: {{ $c['hex'] }};"
+                                            data-color="{{ $c['hex'] }}"
+                                            title="{{ $c['name'] }}"
+                                            onclick="setBadgeColor('{{ $c['hex'] }}')">
+                                    </button>
+                                @endforeach
+                            </div>
+
+                            <!-- Pemilih Warna Visual Tambahan -->
+                            <div class="pl-2 border-l border-slate-200 flex items-center gap-1 shrink-0">
+                                <label for="colorPickerNative" class="text-[10px] text-slate-500 font-medium cursor-pointer" title="Buka palet visual lainnya">Lainnya</label>
+                                <div class="relative w-6 h-6 rounded-md overflow-hidden border border-slate-300 shadow-2xs cursor-pointer hover:border-blue-500 shrink-0">
+                                    <input type="color" 
+                                           id="colorPickerNative" 
+                                           value="#0284c7" 
+                                           oninput="setBadgeColor(this.value)"
+                                           onchange="setBadgeColor(this.value)" 
+                                           class="absolute -top-3 -left-3 w-12 h-12 cursor-pointer border-0">
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -349,6 +378,28 @@
         });
     }
 
+    function setBadgeColor(color) {
+        if (!color) color = '#0284c7';
+        const inputColor = document.getElementById('inputColor');
+        const colorPickerNative = document.getElementById('colorPickerNative');
+        const badgeColorPreview = document.getElementById('badgeColorPreview');
+
+        if (inputColor) inputColor.value = color;
+        if (colorPickerNative) colorPickerNative.value = color;
+        if (badgeColorPreview) {
+            badgeColorPreview.style.backgroundColor = color;
+        }
+
+        document.querySelectorAll('.color-swatch-btn').forEach(btn => {
+            const btnColor = btn.getAttribute('data-color');
+            if (btnColor && btnColor.toLowerCase() === color.toLowerCase()) {
+                btn.classList.add('ring-2', 'ring-offset-2', 'ring-blue-600', 'scale-110');
+            } else {
+                btn.classList.remove('ring-2', 'ring-offset-2', 'ring-blue-600', 'scale-110');
+            }
+        });
+    }
+
     function openCreateModal() {
         document.getElementById('formModalTitle').textContent = 'Tambah Inovasi / Aplikasi';
         document.getElementById('appForm').action = "{{ route('admin.applications.store') }}";
@@ -361,7 +412,7 @@
         document.getElementById('inputSubGroup').value = '';
         document.getElementById('inputStatus').value = 'active';
         document.getElementById('inputLink').value = '';
-        document.getElementById('inputColor').value = '#0284c7';
+        setBadgeColor('#0284c7');
         document.getElementById('inputGuideLink').value = '';
         document.getElementById('inputLatarBelakang').value = '';
         document.getElementById('inputProsesBisnis').value = '';
@@ -395,7 +446,7 @@
         document.getElementById('inputSubGroup').value = app.sub_group || '';
         document.getElementById('inputStatus').value = app.status || 'active';
         document.getElementById('inputLink').value = app.link || '';
-        document.getElementById('inputColor').value = app.badge_color || '#0284c7';
+        setBadgeColor(app.badge_color || '#0284c7');
         document.getElementById('inputGuideLink').value = app.guide_link || '';
         document.getElementById('inputLatarBelakang').value = app.latar_belakang || '';
         document.getElementById('inputProsesBisnis').value = app.proses_bisnis || '';
